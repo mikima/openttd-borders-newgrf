@@ -1,0 +1,49 @@
+# Confini – NewGRF per OpenTTD
+
+Un oggetto 1×1 per segnare i confini sulla mappa: una linea bianca e rossa con piccoli
+cippi, che segue il terreno su qualsiasi pendenza e si collega da sola alle caselle di
+confine vicine. Prototipo, provato con OpenTTD 16.0.
+
+![Confini in gioco](screenshot.png)
+
+## Uso
+
+1. Copia `confini.grf` in `~/Documents/OpenTTD/newgrf/` (macOS) e riavvia il gioco.
+2. Attivalo in **Impostazioni NewGRF** prima di creare o caricare la mappa.
+3. Posizionalo dalla finestra degli oggetti, classe "Confini" ("Borders" in inglese).
+
+Chi gioca lo scenario deve avere lo stesso NewGRF.
+
+## Parametro "Cancellabili in partita"
+
+| | No (predefinito) | Sì |
+|---|---|---|
+| Demolire il confine | no | sì |
+| Strade e binari sopra | no | sì, lì la linea si interrompe |
+| Modificare il terreno sotto | no | sì |
+| Ponti sopra | sì | sì |
+
+Vale per i confini senza proprietario, cioè quelli messi nell'editor di scenari o da uno
+script. Quelli costruiti da una compagnia durante la partita restano demolibili da lei.
+Nell'editor di scenari si possono sempre cancellare.
+
+Con "No" il confine è una barriera: lascia aperti i varchi dove devono passare strade e
+ferrovie.
+
+## Limiti
+
+- Si collega solo lungo i lati delle caselle, non in diagonale.
+- Non si può mettere sull'acqua.
+
+## Compilazione
+
+Serve Python 3.10 o superiore con numpy. NML (il compilatore) e Pillow si installano così:
+
+```bash
+pip install -r requirements.txt numpy
+python3 make_sprites.py
+nmlc --grf confini.grf confini.nml
+```
+
+`make_sprites.py` disegna `gfx/border.png`, `confini.nml` descrive l'oggetto, `lang/`
+contiene i testi in inglese e italiano.
