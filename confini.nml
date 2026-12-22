@@ -4,7 +4,7 @@ grf {
     grfid: "MMB\01";
     name: string(STR_GRF_NAME);
     desc: string(STR_GRF_DESC);
-    version: 3;
+    version: 4;
     min_compatible_version: 1;
 
     param {
@@ -59,20 +59,69 @@ spritelayout border_layout(slope, ne, se, sw, nw, show_stone) {
     childsprite { sprite: stone(slope);  hide_sprite: !show_stone; }
 }
 
-/* The stone marks ends, corners and junctions, plus one straight tile in four. */
-switch (FEAT_OBJECTS, SELF, border_graphics, [
-    STORE_TEMP(nearby_tile_object_type(-1,  0) == border, 0),
-    STORE_TEMP(nearby_tile_object_type( 0,  1) == border, 1),
-    STORE_TEMP(nearby_tile_object_type( 1,  0) == border, 2),
-    STORE_TEMP(nearby_tile_object_type( 0, -1) == border, 3),
+/* The object menu has no tile, so its pictures must not read any tile variable:
+ * with terrain_type in the layout the game draws nothing at all. */
+spritelayout menu_auto {          /* a corner with its stone */
+    ground { sprite: GROUNDSPRITE_NORMAL; }
+    childsprite { sprite: arm_ne(0); }
+    childsprite { sprite: arm_se(0); }
+    childsprite { sprite: stone(0); }
+}
+spritelayout menu_stone {         /* a straight line with a stone */
+    ground { sprite: GROUNDSPRITE_NORMAL; }
+    childsprite { sprite: arm_ne(0); }
+    childsprite { sprite: arm_sw(0); }
+    childsprite { sprite: stone(0); }
+}
+spritelayout menu_plain {         /* a straight line */
+    ground { sprite: GROUNDSPRITE_NORMAL; }
+    childsprite { sprite: arm_ne(0); }
+    childsprite { sprite: arm_sw(0); }
+}
+
+/* Which sides have a border, of any of the three kinds (object ids 0 to 2)?
+ * Temporary 4 holds them as bits: 1 = NE, 2 = SE, 4 = SW, 8 = NW. */
+
+/* Corners and junctions. A tile on its own needs the stone too, or it would be invisible. */
+switch (FEAT_OBJECTS, SELF, graphics_auto, [
+    STORE_TEMP(nearby_tile_object_type(-1,  0) < 3, 0),
+    STORE_TEMP(nearby_tile_object_type( 0,  1) < 3, 1),
+    STORE_TEMP(nearby_tile_object_type( 1,  0) < 3, 2),
+    STORE_TEMP(nearby_tile_object_type( 0, -1) < 3, 3),
     STORE_TEMP(LOAD_TEMP(0) + 2 * LOAD_TEMP(1) + 4 * LOAD_TEMP(2) + 8 * LOAD_TEMP(3), 4),
-    STORE_TEMP((LOAD_TEMP(4) != 5 && LOAD_TEMP(4) != 10) || (random_bits & 3) == 0, 5)
+    STORE_TEMP(LOAD_TEMP(4) == 0 || (hasbit(LOAD_TEMP(4), 0) || hasbit(LOAD_TEMP(4), 2)) && (hasbit(LOAD_TEMP(4), 1) || hasbit(LOAD_TEMP(4), 3)), 5)
 ]) {
     border_layout(slope_to_sprite_offset(tile_slope),
                   LOAD_TEMP(0), LOAD_TEMP(1), LOAD_TEMP(2), LOAD_TEMP(3), LOAD_TEMP(5));
 }
 
-item (FEAT_OBJECTS, border, 0) {
+/* Always. */
+switch (FEAT_OBJECTS, SELF, graphics_stone, [
+    STORE_TEMP(nearby_tile_object_type(-1,  0) < 3, 0),
+    STORE_TEMP(nearby_tile_object_type( 0,  1) < 3, 1),
+    STORE_TEMP(nearby_tile_object_type( 1,  0) < 3, 2),
+    STORE_TEMP(nearby_tile_object_type( 0, -1) < 3, 3),
+    STORE_TEMP(LOAD_TEMP(0) + 2 * LOAD_TEMP(1) + 4 * LOAD_TEMP(2) + 8 * LOAD_TEMP(3), 4),
+    STORE_TEMP(1, 5)
+]) {
+    border_layout(slope_to_sprite_offset(tile_slope),
+                  LOAD_TEMP(0), LOAD_TEMP(1), LOAD_TEMP(2), LOAD_TEMP(3), LOAD_TEMP(5));
+}
+
+/* Never, except on a tile on its own. */
+switch (FEAT_OBJECTS, SELF, graphics_plain, [
+    STORE_TEMP(nearby_tile_object_type(-1,  0) < 3, 0),
+    STORE_TEMP(nearby_tile_object_type( 0,  1) < 3, 1),
+    STORE_TEMP(nearby_tile_object_type( 1,  0) < 3, 2),
+    STORE_TEMP(nearby_tile_object_type( 0, -1) < 3, 3),
+    STORE_TEMP(LOAD_TEMP(0) + 2 * LOAD_TEMP(1) + 4 * LOAD_TEMP(2) + 8 * LOAD_TEMP(3), 4),
+    STORE_TEMP(LOAD_TEMP(4) == 0, 5)
+]) {
+    border_layout(slope_to_sprite_offset(tile_slope),
+                  LOAD_TEMP(0), LOAD_TEMP(1), LOAD_TEMP(2), LOAD_TEMP(3), LOAD_TEMP(5));
+}
+
+item (FEAT_OBJECTS, border_auto, 0) {
     property {
         class: "MMBO";
         classname: string(STR_BORDER_CLASS);
@@ -92,7 +141,53 @@ item (FEAT_OBJECTS, border, 0) {
     }
     graphics {
         tile_check: return CB_RESULT_LOCATION_ALLOW;
-        purchase: border_layout(0, 1, 0, 1, 0, 1);
-        default: border_graphics;
+        purchase: menu_auto;
+        default: graphics_auto;
+    }
+}
+
+item (FEAT_OBJECTS, border_stone, 1) {
+    property {
+        class: "MMBO";
+        classname: string(STR_BORDER_CLASS);
+        name: string(STR_BORDER_STONE);
+        climates_available: ALL_CLIMATES;
+        size: [1, 1];
+        build_cost_multiplier: 1;
+        remove_cost_multiplier: 1;
+        introduction_date: 0;
+        end_of_life_date: 0xFFFFFFFF;
+        object_flags: bitmask(OBJ_FLAG_NO_FOUNDATIONS, OBJ_FLAG_ANYTHING_REMOVE, OBJ_FLAG_ALLOW_BRIDGE)
+                      | (removable ? 0 : bitmask(OBJ_FLAG_IRREMOVABLE));
+        height: 1;
+        num_views: 1;
+    }
+    graphics {
+        tile_check: return CB_RESULT_LOCATION_ALLOW;
+        purchase: menu_stone;
+        default: graphics_stone;
+    }
+}
+
+item (FEAT_OBJECTS, border_plain, 2) {
+    property {
+        class: "MMBO";
+        classname: string(STR_BORDER_CLASS);
+        name: string(STR_BORDER_PLAIN);
+        climates_available: ALL_CLIMATES;
+        size: [1, 1];
+        build_cost_multiplier: 1;
+        remove_cost_multiplier: 1;
+        introduction_date: 0;
+        end_of_life_date: 0xFFFFFFFF;
+        object_flags: bitmask(OBJ_FLAG_NO_FOUNDATIONS, OBJ_FLAG_ANYTHING_REMOVE, OBJ_FLAG_ALLOW_BRIDGE)
+                      | (removable ? 0 : bitmask(OBJ_FLAG_IRREMOVABLE));
+        height: 1;
+        num_views: 1;
+    }
+    graphics {
+        tile_check: return CB_RESULT_LOCATION_ALLOW;
+        purchase: menu_plain;
+        default: graphics_plain;
     }
 }

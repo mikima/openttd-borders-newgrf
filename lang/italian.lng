@@ -2,6 +2,8 @@
 STR_GRF_NAME        :Confini (prototipo)
 STR_GRF_DESC        :Segni di confine che seguono il terreno su qualsiasi pendenza e si collegano da soli.
 STR_BORDER_CLASS    :Confini
-STR_BORDER          :Confine
 STR_PARAM_REMOVABLE :Cancellabili in partita
 STR_PARAM_REMOVABLE_DESC :No: i confini messi nell'editor sono permanenti, come trasmettitori e fari. Sì: si possono demolire, e strade e binari ci si costruiscono sopra.
+STR_BORDER          :Confine (cippi agli angoli)
+STR_BORDER_STONE    :Confine con cippo
+STR_BORDER_PLAIN    :Confine senza cippo

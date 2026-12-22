@@ -2,6 +2,8 @@
 STR_GRF_NAME        :Borders (prototype)
 STR_GRF_DESC        :Border markers that follow the terrain on any slope and join up by themselves.
 STR_BORDER_CLASS    :Borders
-STR_BORDER          :Border
 STR_PARAM_REMOVABLE :Can be removed during the game
 STR_PARAM_REMOVABLE_DESC :Off: borders placed in the scenario editor are permanent, like transmitters and lighthouses. On: they can be demolished, and roads and rails build over them.
+STR_BORDER          :Border (stones at corners)
+STR_BORDER_STONE    :Border with stone
+STR_BORDER_PLAIN    :Border without stone

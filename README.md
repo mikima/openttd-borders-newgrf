@@ -14,6 +14,17 @@ confine vicine. Prototipo, provato con OpenTTD 16.0.
 
 Chi gioca lo scenario deve avere lo stesso NewGRF.
 
+## Tipi di confine
+
+| Oggetto | Cippo |
+|---|---|
+| Confine (cippi agli angoli) | ad angoli e incroci |
+| Confine con cippo | sempre |
+| Confine senza cippo | mai |
+
+I tre tipi si collegano tra loro, quindi si possono alternare lungo la stessa linea.
+Una casella isolata mostra sempre il cippo, altrimenti non si vedrebbe.
+
 ## Parametro "Cancellabili in partita"
 
 | | No (predefinito) | Sì |
