@@ -19,7 +19,35 @@ SPR_W, SPR_H = 64, 64            # size of one sprite
 OFS_X, OFS_Y = -31, -31          # position of its top left corner from the tile's north corner
 SCALE = 4                        # oversampling
 LINE = 1.1                       # half width of the line, in 1/16 of a tile
-RED, WHITE, GREY, DARK = (200, 28, 28), (244, 244, 244), (168, 168, 168), (72, 72, 72)
+RED, WHITE, GREY, DARK = (200, 28, 28), (244, 244, 244), (168, 168, 168), (72, 72, 72)   # stone
+
+# Line colours as palette entries, picked by hand: the nearest colour would drift to pink and blue.
+SHADES = (.77, .85, .95, 1.1, 1.35)              # brightness where the next entry starts
+LINE_RED = (180, 181, 181, 182, 183, 164)        # from the darkest slope to the brightest
+LINE_WHITE = (10, 11, 12, 13, 14, 15)
+
+# Brightness of the ground under each arm (NE, SE, SW, NW) compared with flat land,
+# measured on the grass tiles of OpenGFX 7.1. Slopes not listed are flat.
+LIGHT = {
+    W: (1, 1, 1.49, 1.49),
+    S: (1, .88, .88, 1),
+    S | W: (1.42, 1.42, 1.42, 1.42),
+    E: (.73, .73, 1, 1),
+    E | W: (.73, .73, 1.5, 1.5),
+    E | S: (.75, .75, .75, .75),
+    E | S | W: (.9, 1, 1, .9),
+    N: (1.22, 1, 1, 1.22),
+    N | W: (1.26, 1.26, 1.26, 1.26),
+    N | S: (1.22, .88, .88, 1.22),
+    N | W | S: (1.5, 1.5, 1, 1),
+    N | E: (.8, .8, .8, .8),
+    N | E | W: (1, 1.22, 1.22, 1),
+    N | E | S: (1, 1, .72, .72),
+    STEEP | 15 - S: (1.2, 1.2, 1.2, 1.2),
+    STEEP | 15 - N: (.9, .9, .9, .9),
+    STEEP | 15 - E: (1.5, 1.5, 1.5, 1.5),
+    STEEP | 15 - W: (.73, .73, .73, .73),
+}
 
 PALETTE = np.array(raw_palette_data[0]).reshape(256, 3)
 
@@ -29,6 +57,10 @@ def colour(rgb) -> int:
     d = ((PALETTE - rgb) ** 2).sum(axis=1).astype(float)
     d[[0, *range(1, 10), *range(0xC6, 0xCE), *range(0xD7, 256)]] = np.inf
     return int(d.argmin())
+
+
+def shade(ramp, light: float) -> int:
+    return ramp[sum(light >= limit for limit in SHADES)]
 
 
 def corner_heights(slope: int) -> dict[int, int]:
@@ -72,13 +104,14 @@ def arm(slope: int, edge: str) -> np.ndarray:
     draw = ImageDraw.Draw(im)
     centre, edges = surface(slope)
     dx, dy = {"NE": (-1, 0), "SE": (0, 1), "SW": (1, 0), "NW": (0, -1)}[edge]
+    light = LIGHT.get(slope, (1, 1, 1, 1))[("NE", "SE", "SW", "NW").index(edge)]
     # Dashes of a quarter of a tile: they continue seamlessly on the next tile.
-    for a, b, rgb in ((0, 2, RED), (2, 6, WHITE), (6, 8, RED)):
+    for a, b, ramp in ((0, 2, LINE_RED), (2, 6, LINE_WHITE), (6, 8, LINE_RED)):
         pts = []
         for d, side in ((a, -LINE), (a, LINE), (b, LINE), (b, -LINE)):
             z = centre + (edges[edge] - centre) * d / 8
             pts.append(screen(8 + dx * d + abs(dy) * side, 8 + dy * d + abs(dx) * side, z))
-        draw.polygon(pts, fill=colour(rgb))
+        draw.polygon(pts, fill=shade(ramp, light))
     return reduce(im)
 
 
