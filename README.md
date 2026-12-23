@@ -67,3 +67,7 @@ nmlc --grf confini.grf confini.nml
 
 `make_sprites.py` draws `gfx/border.png`, `confini.nml` describes the objects, and `lang/`
 holds the English and Italian texts.
+
+## License
+
+[GNU General Public License, version 2](LICENSE), the same as OpenTTD.
