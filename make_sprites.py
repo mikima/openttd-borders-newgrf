@@ -116,6 +116,8 @@ def arm(slope: int, edge: str) -> np.ndarray:
         d = step / 2
         paint = 2 if 2 <= d < 6 else 1               # white or red
         draw.polygon([point(d, -LINE), point(d, LINE), point(d + .5, LINE), point(d + .5, -LINE)], fill=paint)
+    # A blunt tip past the centre closes the outside of corners.
+    draw.polygon([point(0, -LINE), point(-LINE, -LINE / 2), point(-LINE, LINE / 2), point(0, LINE)], fill=1)
     paint = reduce(im)
 
     # The seam: one pixel along the tile's edge, like the grid on the grass. Only the tile in

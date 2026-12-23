@@ -11,7 +11,8 @@ stones that looks painted on the ground. Prototype, tested with OpenTTD 16.0.
 
 ## Usage
 
-1. Copy `confini.grf` to `~/Documents/OpenTTD/newgrf/` (macOS) and restart the game.
+1. Download `confini.grf` from the [latest release](https://github.com/mikima/openttd-borders-newgrf/releases/latest)
+   and copy it to `~/Documents/OpenTTD/newgrf/` (macOS) and restart the game.
 2. Activate "Borders (prototype)" in **NewGRF settings** before creating or loading the map.
 3. Place it from the object window, class "Borders".
 
