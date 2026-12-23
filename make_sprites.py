@@ -18,16 +18,23 @@ SLOPES = list(range(15)) + [STEEP | 15 - S, STEEP | 15 - N, STEEP | 15 - E, STEE
 SPR_W, SPR_H = 64, 64            # size of one sprite
 OFS_X, OFS_Y = -31, -31          # position of its top left corner from the tile's north corner
 SCALE = 4                        # oversampling
-LINE = 1.1                       # half width of the line, in 1/16 of a tile
-RED, WHITE, GREY, DARK = (200, 28, 28), (244, 244, 244), (168, 168, 168), (72, 72, 72)   # stone
+LINE = 1.35                      # half width of the line, in 1/16 of a tile
 
 # Line colours as palette entries, picked by hand: the nearest colour would drift to pink and blue.
-SHADES = (.77, .85, .95, 1.1, 1.35)              # brightness where the next entry starts
-LINE_RED = (180, 181, 181, 182, 183, 164)        # from the darkest slope to the brightest
-LINE_WHITE = (10, 11, 12, 13, 14, 15)
+SHADES = (.7, .77, .85, .95, 1.1, 1.35, 1.55)    # brightness where the next entry starts
+LINE_RED = (42, 180, 181, 181, 182, 183, 164, 165)       # from the darkest slope to the brightest
+LINE_SEAM = (42, 42, 180, 180, 181, 182, 183, 164)       # the red where two tiles meet
+LINE_WHITE = (8, 10, 11, 12, 13, 14, 15, 15)
+STONE_BASE = 17
+
+# Grain, so that the line looks painted on the ground: chance of a darker or lighter pixel.
+DARKER, LIGHTER = .25, .10
+STONE_GRAIN = .15
 
 # Brightness of the ground under each arm (NE, SE, SW, NW) compared with flat land,
-# measured on the grass tiles of OpenGFX 7.1. Slopes not listed are flat.
+# measured on the grass tiles of OpenGFX 7.1. Slopes not listed are flat. The grass of steep
+# slopes is as bright as that of simple ones, so theirs is exaggerated to tell them apart
+# (measured: 1.2, .9, 1.5, .73).
 LIGHT = {
     W: (1, 1, 1.49, 1.49),
     S: (1, .88, .88, 1),
@@ -43,24 +50,18 @@ LIGHT = {
     N | E: (.8, .8, .8, .8),
     N | E | W: (1, 1.22, 1.22, 1),
     N | E | S: (1, 1, .72, .72),
-    STEEP | 15 - S: (1.2, 1.2, 1.2, 1.2),
-    STEEP | 15 - N: (.9, .9, .9, .9),
-    STEEP | 15 - E: (1.5, 1.5, 1.5, 1.5),
-    STEEP | 15 - W: (.73, .73, .73, .73),
+    STEEP | 15 - S: (1.4, 1.4, 1.4, 1.4),
+    STEEP | 15 - N: (.75, .75, .75, .75),
+    STEEP | 15 - E: (1.6, 1.6, 1.6, 1.6),
+    STEEP | 15 - W: (.65, .65, .65, .65),
 }
 
 PALETTE = np.array(raw_palette_data[0]).reshape(256, 3)
 
 
-def colour(rgb) -> int:
-    """Nearest palette entry, leaving out transparency, company colours and animated entries."""
-    d = ((PALETTE - rgb) ** 2).sum(axis=1).astype(float)
-    d[[0, *range(1, 10), *range(0xC6, 0xCE), *range(0xD7, 256)]] = np.inf
-    return int(d.argmin())
-
-
-def shade(ramp, light: float) -> int:
-    return ramp[sum(light >= limit for limit in SHADES)]
+def brightness(light: float) -> int:
+    """Position in the colour lists for a given light."""
+    return sum(light >= limit for limit in SHADES)
 
 
 def corner_heights(slope: int) -> dict[int, int]:
@@ -71,23 +72,24 @@ def corner_heights(slope: int) -> dict[int, int]:
     return h
 
 
-def surface(slope: int):
-    """Height in pixels of the centre and of the middle of each edge."""
+def height(slope: int, x: float, y: float) -> float:
+    """Height of the ground in pixels at a point of the tile (0..16)."""
+    x, y = min(max(x, 0), 16), min(max(y, 0), 16)
     h = corner_heights(slope)
-    raised = sum(v > 0 for v in h.values())
-    if slope & STEEP or raised == 3:
-        centre = 8
-    elif slope in (W | S, S | E, E | N, N | W):
-        centre = 4
-    else:                        # flat, one corner, or two opposite corners
-        centre = 0
-    edges = {"NE": 4 * (h[N] + h[E]), "SE": 4 * (h[S] + h[E]), "SW": 4 * (h[S] + h[W]), "NW": 4 * (h[N] + h[W])}
-    return centre, edges
+    raised = [c for c in h if h[c]] or [N]
+    odd = raised[0] if len(raised) != 3 or slope & STEEP else next(c for c in h if not h[c])
+    if odd in (W, E):            # the two faces meet along the north-south diagonal
+        side = h[W] if x >= y else h[E]
+        near, far = max(x, y), min(x, y)
+        return 8 * (h[N] + (side - h[N]) * near / 16 + (h[S] - side) * far / 16)
+    if x + y <= 16:              # along the west-east diagonal
+        return 8 * (h[N] + (h[W] - h[N]) * x / 16 + (h[E] - h[N]) * y / 16)
+    return 8 * (h[S] + (h[E] - h[S]) * (16 - x) / 16 + (h[W] - h[S]) * (16 - y) / 16)
 
 
-def screen(x, y, z):
+def screen(slope, x, y):
     """Tile coordinates (0..16, x to the SW and y to the SE) to oversampled sprite pixels."""
-    return (((y - x) * 2 - OFS_X + 0.5) * SCALE, (x + y - z - OFS_Y) * SCALE)
+    return (((y - x) * 2 - OFS_X + 0.5) * SCALE, (x + y - height(slope, x, y) - OFS_Y) * SCALE)
 
 
 def reduce(im: Image.Image) -> np.ndarray:
@@ -102,27 +104,57 @@ def reduce(im: Image.Image) -> np.ndarray:
 def arm(slope: int, edge: str) -> np.ndarray:
     im = Image.new("L", (SPR_W * SCALE, SPR_H * SCALE), 0)
     draw = ImageDraw.Draw(im)
-    centre, edges = surface(slope)
     dx, dy = {"NE": (-1, 0), "SE": (0, 1), "SW": (1, 0), "NW": (0, -1)}[edge]
-    light = LIGHT.get(slope, (1, 1, 1, 1))[("NE", "SE", "SW", "NW").index(edge)]
+
+    def point(d, side):
+        return screen(slope, 8 + dx * d + abs(dy) * side, 8 + dy * d + abs(dx) * side)
+
     # Dashes of a quarter of a tile: they continue seamlessly on the next tile.
-    for a, b, ramp in ((0, 2, LINE_RED), (2, 6, LINE_WHITE), (6, 8, LINE_RED)):
-        pts = []
-        for d, side in ((a, -LINE), (a, LINE), (b, LINE), (b, -LINE)):
-            z = centre + (edges[edge] - centre) * d / 8
-            pts.append(screen(8 + dx * d + abs(dy) * side, 8 + dy * d + abs(dx) * side, z))
-        draw.polygon(pts, fill=shade(ramp, light))
-    return reduce(im)
+    # Drawn in short steps, so that the line follows the ground across its width too.
+    # They run a little past the edge, or pixels shared by two tiles would stay empty.
+    for step in range(17):
+        d = step / 2
+        paint = 2 if 2 <= d < 6 else 1               # white or red
+        draw.polygon([point(d, -LINE), point(d, LINE), point(d + .5, LINE), point(d + .5, -LINE)], fill=paint)
+    paint = reduce(im)
+
+    # The seam: one pixel along the tile's edge, like the grid on the grass. Only the tile in
+    # front marks it, because it is drawn later.
+    if edge in ("NE", "NW"):
+        for col in np.nonzero(paint.any(axis=0))[0]:
+            along = abs(col + OFS_X + .5) / 2
+            x, y = (0, along) if edge == "NE" else (along, 0)
+            row = int(np.floor(along - height(slope, x, y))) - OFS_Y
+            if paint[row, col]:
+                paint[row, col] = 3
+
+    light = LIGHT.get(slope, (1, 1, 1, 1))[("NE", "SE", "SW", "NW").index(edge)]
+    level = brightness(light)
+    rng = np.random.default_rng([slope, "NE SE SW NW".split().index(edge)])
+    grain = rng.random(paint.shape)
+    levels = np.clip(level - (grain < DARKER) + (grain > 1 - LIGHTER), 0, len(LINE_RED) - 1)
+    out = np.choose(paint, [0, np.array(LINE_RED)[levels], np.array(LINE_WHITE)[levels], LINE_SEAM[level]])
+    return out.astype(np.uint8)
 
 
 def stone(slope: int) -> np.ndarray:
     out = np.zeros((SPR_H, SPR_W), np.uint8)
-    x, y = 31, 16 - surface(slope)[0] - OFS_Y      # foot of the stone
-    c = {".": 0, "r": colour(RED), "w": colour(WHITE), "g": colour(GREY), "d": colour(DARK)}
-    art = (".rrrr.", "rrrrrr", "rrrrrr", "wwwwgg", "wwwwgg", "wwwwgg", "wwwwgg", "wwwwgg", "wwwwgg", "dwwwgd", ".dddd.")
+    x, y = 31, 16 - round(height(slope, 8, 8)) - OFS_Y      # foot of the stone
+    # The mean, because it stands where the faces meet. It is upright, so in the shade it is
+    # only one step darker than on flat land.
+    level = max(brightness(np.mean(LIGHT.get(slope, 1))), brightness(1) - 1)
+    rng = np.random.default_rng([slope, 4])
+    art = (".rrrr.", "rrrrrr", "rrrrrr", "wrrrrw", "wwwwww", "wwwwww", "wwwwww", "wwwwww", "wwwwww", "dwwwwd", ".dddd.")
     for i, row in enumerate(art):
         for j, ch in enumerate(row):
-            out[y - len(art) + 2 + i, x - 2 + j] = c[ch]
+            grain = rng.random() < STONE_GRAIN
+            if ch == "r":        # same red as the line, darker on the right
+                c = LINE_RED[max(level - (j > 3) - grain, 0)]
+            elif ch == "w":      # a little lighter than the line, fading to the right
+                c = LINE_WHITE[max(min(level + 1, 6) - (0, 0, 0, 1, 3, 4)[j] - grain, 0)]
+            else:
+                c = STONE_BASE if ch == "d" else 0
+            out[y - len(art) + 2 + i, x - 2 + j] = c
     return out
 
 
