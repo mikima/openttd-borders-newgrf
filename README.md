@@ -1,61 +1,62 @@
-# Confini – NewGRF per OpenTTD
+# Borders – NewGRF for OpenTTD
 
-![Un confine tra le colline, con un incrocio e alcuni cippi](screenshot.png)
+![A border across the hills, with a junction and a few boundary stones](screenshot.png)
 
-Oggetti 1×1 per segnare i confini sulla mappa: una linea bianca e rossa, con piccoli
-cippi, che sembra dipinta sul terreno. Prototipo, provato con OpenTTD 16.0.
+1×1 objects for marking borders on the map: a red and white line with small boundary
+stones that looks painted on the ground. Prototype, tested with OpenTTD 16.0.
 
-- Segue il terreno su qualsiasi pendenza, senza modificarlo.
-- Si collega da sola alle caselle di confine vicine.
-- Prende luce e ombra dalla pendenza, come l'erba.
+- Follows the terrain on any slope, without changing it.
+- Joins up with neighbouring border tiles by itself.
+- Takes light and shade from the slope, like the grass.
 
-## Uso
+## Usage
 
-1. Copia `confini.grf` in `~/Documents/OpenTTD/newgrf/` (macOS) e riavvia il gioco.
-2. Attivalo in **Impostazioni NewGRF** prima di creare o caricare la mappa.
-3. Posizionalo dalla finestra degli oggetti, classe "Confini" ("Borders" in inglese).
+1. Copy `confini.grf` to `~/Documents/OpenTTD/newgrf/` (macOS) and restart the game.
+2. Activate "Borders (prototype)" in **NewGRF settings** before creating or loading the map.
+3. Place it from the object window, class "Borders".
 
-Chi gioca lo scenario deve avere lo stesso NewGRF.
+Anyone who plays the scenario needs the same NewGRF.
 
-## Tipi di confine
+The names in the game are in English and Italian, depending on the game's language.
 
-| Oggetto | Cippo |
+## Border types
+
+| Object | Stone |
 |---|---|
-| Confine (cippi agli angoli) | ad angoli e incroci |
-| Confine con cippo | sempre |
-| Confine senza cippo | mai |
+| Border (stones at corners) | at corners and junctions |
+| Border with stone | always |
+| Border without stone | never |
 
-I tre tipi si collegano tra loro, quindi si possono alternare lungo la stessa linea.
-Una casella isolata mostra sempre il cippo, altrimenti non si vedrebbe.
+The three types join up with each other, so you can mix them along the same line.
+A tile on its own always shows the stone, otherwise it would be invisible.
 
-Un confine in diagonale è fatto a gradini, cioè quasi solo di angoli: lì conviene il tipo
-senza cippo, con qualche casella "con cippo" dove serve, come nell'immagine.
+A diagonal border is made of steps, so nearly every tile is a corner. There the type
+without stone works best, with a "with stone" tile here and there, as in the picture.
 
-## Parametro "Cancellabili in partita"
+## "Can be removed during the game" parameter
 
-| | No (predefinito) | Sì |
+| | Off (default) | On |
 |---|---|---|
-| Demolire il confine | no | sì |
-| Strade e binari sopra | no | sì, lì la linea si interrompe |
-| Modificare il terreno sotto | no | sì |
-| Ponti sopra | sì | sì |
+| Demolish the border | no | yes |
+| Build roads and rails over it | no | yes, the line breaks there |
+| Change the terrain under it | no | yes |
+| Build bridges over it | yes | yes |
 
-Vale per i confini senza proprietario, cioè quelli messi nell'editor di scenari o da uno
-script. Quelli costruiti da una compagnia durante la partita restano demolibili da lei.
-Nell'editor di scenari si possono sempre cancellare.
+This applies to borders without an owner, that is, those placed in the scenario editor or
+by a script. A company can still demolish the ones it builds itself during the game.
+In the scenario editor they can always be removed.
 
-Con "No" il confine è una barriera: lascia aperti i varchi dove devono passare strade e
-ferrovie.
+When off, a border is a barrier: leave gaps where roads and railways need to pass.
 
-## Limiti
+## Limitations
 
-- Si collega solo lungo i lati delle caselle, non in diagonale.
-- Sulla neve il bianco si confonde con il terreno e si leggono soprattutto i tratti rossi.
-- Non si può mettere sull'acqua.
+- It only joins up along the sides of the tiles, not diagonally.
+- On snow the white blends into the ground, and mostly the red dashes stand out.
+- It cannot be placed on water.
 
-## Compilazione
+## Building
 
-Serve Python 3.10 o superiore con numpy. NML (il compilatore) e Pillow si installano così:
+You need Python 3.10 or later with numpy. To install NML (the compiler) and Pillow, and build:
 
 ```bash
 pip install -r requirements.txt numpy
@@ -63,5 +64,5 @@ python3 make_sprites.py
 nmlc --grf confini.grf confini.nml
 ```
 
-`make_sprites.py` disegna `gfx/border.png`, `confini.nml` descrive gli oggetti, `lang/`
-contiene i testi in inglese e italiano.
+`make_sprites.py` draws `gfx/border.png`, `confini.nml` describes the objects, and `lang/`
+holds the English and Italian texts.
