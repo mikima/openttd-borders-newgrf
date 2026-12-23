@@ -1,10 +1,13 @@
 # Confini – NewGRF per OpenTTD
 
-Un oggetto 1×1 per segnare i confini sulla mappa: una linea bianca e rossa con piccoli
-cippi, che segue il terreno su qualsiasi pendenza e si collega da sola alle caselle di
-confine vicine. Prototipo, provato con OpenTTD 16.0.
+![Un confine tra le colline, con un incrocio e alcuni cippi](screenshot.png)
 
-![Confini in gioco](screenshot.png)
+Oggetti 1×1 per segnare i confini sulla mappa: una linea bianca e rossa, con piccoli
+cippi, che sembra dipinta sul terreno. Prototipo, provato con OpenTTD 16.0.
+
+- Segue il terreno su qualsiasi pendenza, senza modificarlo.
+- Si collega da sola alle caselle di confine vicine.
+- Prende luce e ombra dalla pendenza, come l'erba.
 
 ## Uso
 
@@ -25,6 +28,9 @@ Chi gioca lo scenario deve avere lo stesso NewGRF.
 I tre tipi si collegano tra loro, quindi si possono alternare lungo la stessa linea.
 Una casella isolata mostra sempre il cippo, altrimenti non si vedrebbe.
 
+Un confine in diagonale è fatto a gradini, cioè quasi solo di angoli: lì conviene il tipo
+senza cippo, con qualche casella "con cippo" dove serve, come nell'immagine.
+
 ## Parametro "Cancellabili in partita"
 
 | | No (predefinito) | Sì |
@@ -44,6 +50,7 @@ ferrovie.
 ## Limiti
 
 - Si collega solo lungo i lati delle caselle, non in diagonale.
+- Sulla neve il bianco si confonde con il terreno e si leggono soprattutto i tratti rossi.
 - Non si può mettere sull'acqua.
 
 ## Compilazione
@@ -56,5 +63,5 @@ python3 make_sprites.py
 nmlc --grf confini.grf confini.nml
 ```
 
-`make_sprites.py` disegna `gfx/border.png`, `confini.nml` descrive l'oggetto, `lang/`
+`make_sprites.py` disegna `gfx/border.png`, `confini.nml` descrive gli oggetti, `lang/`
 contiene i testi in inglese e italiano.
